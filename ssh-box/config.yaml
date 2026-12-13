@@ -1,0 +1,15 @@
+name: Пустой под · SSH
+image: runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404
+gpu:
+  - NVIDIA RTX A6000
+  - NVIDIA A40
+  - NVIDIA L40S
+cloud: SECURE
+disk_gb: 40
+ports: [22/tcp]
+volume:
+  type: global
+  id: ${RUNPOD_VOLUME_ID}
+  path: /workspace
+start: start.sh
+max_hours: 2

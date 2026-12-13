@@ -1,0 +1,25 @@
+name: Ideogram 4.6 dev
+image: runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404
+gpu:
+  - NVIDIA A100 80GB PCIe
+  - NVIDIA RTX PRO 6000 Blackwell Server Edition
+  - NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+cloud: SECURE
+disk_gb: 40
+ports: [7860/http, 22/tcp]
+volume:
+  type: global
+  id: ${RUNPOD_VOLUME_ID}
+  path: /workspace
+start: start.sh
+env:
+  HF_TOKEN: ${HF_TOKEN}
+  UI_PASSWORD: ${UI_PASSWORD}
+  IDEOGRAM_REPO: ideogram-ai/Ideogram-4.6-dev
+  SETUP_MAX_MINUTES: "90"
+generate: [UI_PASSWORD]
+autostop_minutes: 20
+max_hours: 3
+links:
+  - title: Открыть UI (логин ideogram)
+    url: https://{pod}-7860.proxy.runpod.net

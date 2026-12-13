@@ -16,6 +16,10 @@ env:
   HF_TOKEN: ${HF_TOKEN}
   UI_PASSWORD: ${UI_PASSWORD}
   IDEOGRAM_REPO: ideogram-ai/Ideogram-4.6-dev
+  # Фиксация версий: пусто = последняя. Значения после запуска лежат в /workspace/ideogram/versions.txt
+  IDEOGRAM_REVISION: ""
+  DIFFUSERS_REF: ""
+  TRANSFORMERS_VERSION: ""
   SETUP_MAX_MINUTES: "90"
 generate: [UI_PASSWORD]
 autostop_minutes: 20

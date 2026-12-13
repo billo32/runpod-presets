@@ -1,0 +1,31 @@
+name: SDXL · Juggernaut / RealVis
+image: runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404
+gpu:
+  - NVIDIA RTX A5000
+  - NVIDIA A40
+  - NVIDIA RTX 4000 Ada Generation
+  - NVIDIA GeForce RTX 3090
+  - NVIDIA RTX A6000
+  - NVIDIA L4
+  - NVIDIA GeForce RTX 4090
+cloud: SECURE
+disk_gb: 30
+ports: [7860/http, 22/tcp]
+volume:
+  type: global
+  id: ${RUNPOD_VOLUME_ID}
+  path: /workspace
+start: start.sh
+env:
+  HF_TOKEN: ${HF_TOKEN}
+  UI_PASSWORD: ${UI_PASSWORD}
+  # имя=репозиторий_HF:файл.safetensors через запятую; качаются один раз в /workspace/sdxl/models
+  SDXL_MODELS: "juggernaut=RunDiffusion/Juggernaut-XL-v9:Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors,realvis=SG161222/RealVisXL_V5.0:RealVisXL_V5.0_fp16.safetensors"
+  SDXL_DIFFUSERS_VERSION: ""
+  SETUP_MAX_MINUTES: "60"
+generate: [UI_PASSWORD]
+autostop_minutes: 20
+max_hours: 3
+links:
+  - title: Открыть UI (логин ideogram)
+    url: https://{pod}-7860.proxy.runpod.net

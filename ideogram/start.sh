@@ -29,21 +29,47 @@ rm -rf "$W/venv" "$W/hf"
 # 1) Python deps into the container's system python (container disk, every boot ~2-4 min)
 export PIP_BREAK_SYSTEM_PACKAGES=1 PIP_ROOT_USER_ACTION=ignore PIP_DISABLE_PIP_VERSION_CHECK=1
 echo "== installing deps"
-python3 -m pip install -q "git+https://github.com/huggingface/diffusers" "transformers>=5.18.0" \
+# Pinned versions (set in config.env: DIFFUSERS_REF / TRANSFORMERS_VERSION); empty = latest
+DIFFUSERS_SPEC="git+https://github.com/huggingface/diffusers@${DIFFUSERS_REF:-main}"
+TRANSFORMERS_SPEC="transformers${TRANSFORMERS_VERSION:+==$TRANSFORMERS_VERSION}"
+[ -n "${TRANSFORMERS_VERSION:-}" ] || TRANSFORMERS_SPEC="transformers>=5.18.0"
+python3 -m pip install -q "$DIFFUSERS_SPEC" "$TRANSFORMERS_SPEC" \
   accelerate opencv-python-headless gradio huggingface_hub || hold "pip install failed"
 python3 -c "import torch; print('torch', torch.__version__, 'cuda', torch.version.cuda, 'gpu ok', torch.cuda.is_available())"
 
 # 2) Weights (~38 GB bf16) — once, as plain files (no symlinks) on the volume
+# Weights are pinned by IDEOGRAM_REVISION (commit sha). The marker stores the revision that is on the volume:
+# same revision -> no download; different revision -> download only the changed files.
 MARK="$MODEL_DIR/.complete"
-if [ ! -f "$MARK" ]; then
-  echo "== downloading $IDEOGRAM_REPO -> $MODEL_DIR (first run, ~10-30 min)"
+have_rev() {  # commit sha recorded by snapshot_download in the local_dir metadata
+  for f in "$MODEL_DIR"/.cache/huggingface/download/*.metadata; do [ -f "$f" ] && head -1 "$f" && return; done
+}
+WANT="${IDEOGRAM_REVISION:-}"
+HAVE="$(cat "$MARK" 2>/dev/null)"; [ -n "$HAVE" ] || HAVE="$(have_rev)"
+echo "== weights on volume: ${HAVE:-none}; wanted: ${WANT:-latest main}"
+if [ ! -f "$MARK" ] || { [ -n "$WANT" ] && [ "$WANT" != "$HAVE" ]; }; then
+  echo "== downloading $IDEOGRAM_REPO@${WANT:-main} -> $MODEL_DIR (~10-30 min on first run)"
   HF_XET_CHUNK_CACHE_SIZE_BYTES=0 python3 -c "
 import os
 from huggingface_hub import snapshot_download
-snapshot_download(os.environ['IDEOGRAM_REPO'], local_dir='$MODEL_DIR', max_workers=8)
-" || hold "download failed (license accepted? HF_TOKEN valid?)"
-  touch "$MARK"
+snapshot_download(os.environ['IDEOGRAM_REPO'], revision=os.environ.get('IDEOGRAM_REVISION') or None,
+                  local_dir='$MODEL_DIR', max_workers=8)
+" || hold "download failed (license accepted? HF_TOKEN valid? revision exists?)"
+  have_rev > "$MARK"
 fi
+[ -s "$MARK" ] || have_rev > "$MARK"   # old empty marker -> record the revision already on the volume
+# Record exact versions on the volume so they can be pinned in config.env
+{ echo "IDEOGRAM_REVISION=$(cat "$MARK")"
+  python3 -c "import diffusers,transformers; print('TRANSFORMERS_VERSION='+transformers.__version__); print('# diffusers', diffusers.__version__)"
+  python3 - <<'PY'
+import json,importlib.metadata as m
+try:
+    d=json.loads(m.distribution('diffusers').read_text('direct_url.json'))
+    print('DIFFUSERS_REF='+d.get('vcs_info',{}).get('commit_id',''))
+except Exception as e: print('# diffusers ref unknown', e)
+PY
+} > "$W/versions.txt" 2>/dev/null
+echo "== pinned candidates:"; grep -E '^(IDEOGRAM_REVISION|TRANSFORMERS_VERSION|DIFFUSERS_REF)=' "$W/versions.txt"
 du -sh "$MODEL_DIR" 2>/dev/null
 
 # 3) UI

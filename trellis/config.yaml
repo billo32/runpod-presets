@@ -1,0 +1,31 @@
+name: TRELLIS.2 · картинка → 3D
+image: runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404
+# 24+ GB, не Blackwell (RTX PRO 6000 / 5090 не подходят: сборка под torch 2.6 cu124)
+gpu:
+  - NVIDIA A40
+  - NVIDIA RTX A6000
+  - NVIDIA L40S
+  - NVIDIA RTX 6000 Ada Generation
+  - NVIDIA GeForce RTX 4090
+  - NVIDIA A100 80GB PCIe
+cloud: SECURE
+disk_gb: 50
+ports: [7860/http, 22/tcp]
+volume:
+  type: global
+  id: ${RUNPOD_VOLUME_ID}
+  path: /workspace
+start: start.sh
+env:
+  HF_TOKEN: ${HF_TOKEN}
+  UI_PASSWORD: ${UI_PASSWORD}
+  # коммит/тег github.com/microsoft/TRELLIS.2; смена = пересборка окружения на volume
+  TRELLIS_REF: main
+  # первый запуск собирает conda-окружение с CUDA-расширениями: ~40-80 мин
+  SETUP_MAX_MINUTES: "150"
+generate: [UI_PASSWORD]
+autostop_minutes: 20
+max_hours: 3
+links:
+  - title: Открыть UI (логин ideogram)
+    url: https://{pod}-7860.proxy.runpod.net

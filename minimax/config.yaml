@@ -1,0 +1,41 @@
+name: ComfyUI · MiniMax H3
+# Образ шаблона HearmemanAI «One Click - ComfyUI MiniMax H3» (RunPod template dunz9ocpnc).
+# Тег зафиксирован: новый тег = осознанное обновление.
+image: hearmeman/comfyui-minimax-template:v16
+# Образ собран под CUDA 13: нужен хост с драйвером CUDA 13+ (start.sh проверяет и сообщает, если нет)
+gpu:
+  - NVIDIA RTX PRO 6000 Blackwell Server Edition
+  - NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+  - NVIDIA H100 NVL
+  - NVIDIA H100 80GB HBM3
+  - NVIDIA H100 PCIe
+  - NVIDIA H200
+cloud: SECURE
+# шаблон сначала качает модели (~124 GB) на локальный диск, потом копирует на volume
+disk_gb: 250
+ports: [8188/http, 8190/http, 8888/http, 22/tcp]
+volume:
+  type: global
+  id: ${RUNPOD_VOLUME_ID}
+  path: /workspace
+start: start.sh
+env:
+  HF_TOKEN: ${HF_TOKEN}
+  civitai_token: ${CIVITAI_TOKEN}
+  # ID версий моделей Civitai через запятую; если ничего не нужно — replace_with_ids
+  CIVITAI_LORAS: ${CIVITAI_LORAS}
+  CIVITAI_CHECKPOINTS: ${CIVITAI_CHECKPOINTS}
+  download_minimax_h3: "true"
+  download_minimax_image: "false"
+  download_p_h3_image: "false"
+  # первый запуск: ~124 GB моделей
+  SETUP_MAX_MINUTES: "120"
+autostop_minutes: 20
+max_hours: 3
+links:
+  - title: Открыть ComfyUI
+    url: https://{pod}-8188.proxy.runpod.net
+  - title: LoRA Downloader
+    url: https://{pod}-8190.proxy.runpod.net
+  - title: JupyterLab
+    url: https://{pod}-8888.proxy.runpod.net

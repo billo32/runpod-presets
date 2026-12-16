@@ -26,4 +26,12 @@ nohup bash "$HERE/idle.sh" >> /workspace/minimax-idle.log 2>&1 &
   done
 ) &
 
-exec /opt/nvidia/nvidia_entrypoint.sh /start_script.sh
+# Run the image's own start. If it exits (e.g. a failed download), do NOT let the container exit:
+# RunPod would restart it and the whole download would loop. Keep the pod up 15 min for inspection, then remove it.
+/opt/nvidia/nvidia_entrypoint.sh /start_script.sh
+rc=$?
+echo "!! /start_script.sh exited with code $rc at $(date -u +%FT%TZ); pod will be removed in 15 min (inspect logs now)" | tee -a "$LOG"
+sleep 900
+curl -fsS -X DELETE "https://api.runpod.io/v2/pods/$RUNPOD_POD_ID" -H "Authorization: Bearer ${RUNPOD_API_KEY:-}" >/dev/null 2>&1 \
+  || runpodctl remove pod "$RUNPOD_POD_ID" 2>/dev/null
+sleep infinity

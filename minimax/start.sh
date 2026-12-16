@@ -17,7 +17,7 @@ fi
 touch /tmp/ig-boot
 nohup bash "$HERE/idle.sh" >> /workspace/minimax-idle.log 2>&1 &
 (
-  until curl -fsS -o /dev/null http://127.0.0.1:8188/system_stats; do sleep 10; done
+  until curl -fs -o /dev/null http://127.0.0.1:8188/system_stats 2>/dev/null; do sleep 10; done
   echo "== ComfyUI is up $(date -u +%FT%TZ)" >> "$LOG"
   touch /tmp/ideogram-activity /tmp/ig-ready
   while sleep 30; do
